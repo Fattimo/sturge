@@ -245,7 +245,7 @@
 				>
 					<div class="poster">
 						{#if event.posterFileId}
-							<img src={poster(event.posterFileId)} alt="" />
+							<img src={poster(event.posterFileId)} alt="" referrerpolicy="no-referrer" />
 						{:else}
 							<div class="poster-placeholder"><ColorInheritLogo /></div>
 						{/if}

@@ -128,8 +128,14 @@ export const place = (location: string) => {
 };
 
 /** Google Drive thumbnail of an event's poster */
+/*
+ * Google's direct image address, rather than Drive's /thumbnail page: it
+ * doesn't depend on the viewer's Google sign-in cookies, which some browsers
+ * (and multiple signed-in accounts) trip over. Show these images with
+ * referrerpolicy="no-referrer", since Google can refuse hotlinked requests.
+ */
 export const posterUrl = (fileId: string, width = 1000) =>
-	`https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}`;
+	`https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w${width}`;
 
 // ---- grouping ----
 

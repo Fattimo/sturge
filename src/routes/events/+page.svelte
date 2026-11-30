@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
 	import type { CalendarEvent } from '#lib/calendar.ts';
 	import { weekdaysOf } from '#lib/calendar.ts';
@@ -18,6 +19,7 @@
 		timeRange
 	} from '#lib/agenda.ts';
 	import { processLink } from '#lib/utils.ts';
+	import { rememberedAccount } from '#lib/google-auth.ts';
 	import type { GcalEvent } from '../+page.server';
 	import ColorInheritLogo from '../ColorInheritLogo.svelte';
 	import Dialog from '../Dialog.svelte';
@@ -31,8 +33,13 @@
 	// the browser agree, then switch to the real time
 	// svelte-ignore state_referenced_locally
 	let now = $state(new Date(data.fetchedAt));
+	// Editors who have signed in to the admin page on this browser get links to it.
+	// Checked after the page loads, so the published page (and visitors) never show them.
+	let isEditor = $state(false);
+
 	onMount(() => {
 		now = new Date();
+		isEditor = !!rememberedAccount();
 	});
 
 	// Same rules as the TV board (#lib/agenda.ts)
@@ -57,6 +64,9 @@
 		dialogRef.open();
 	}
 
+	// Posters that fail to load show the flower placeholder instead of a black box
+	const brokenPosters = new SvelteSet<string>();
+
 	// Arrow buttons for the featured row on wider screens (phones swipe)
 	let row = $state<HTMLElement>();
 	const scrollRow = (direction: 1 | -1) =>
@@ -75,7 +85,12 @@
 	<div class="hero-inner">
 		<div class="hero-top">
 			<h1>upcoming events</h1>
-			<PillButton href={ALL_CALENDAR_LINK}>Full calendar</PillButton>
+			<div class="hero-actions">
+				{#if isEditor}
+					<PillButton href={processLink('/events/admin')}>Admin</PillButton>
+				{/if}
+				<PillButton href={ALL_CALENDAR_LINK}>Full calendar</PillButton>
+			</div>
 		</div>
 		<div class="hero-head">
 			<h2>{highlights.featured ? 'featured' : 'coming up next'}</h2>
@@ -96,9 +111,14 @@
 			{#each highlights.events as event (event.id)}
 				<li>
 					<button type="button" class="feature-card" onclick={() => openEvent(event)}>
-						{#if event.posterFileId}
+						{#if event.posterFileId && !brokenPosters.has(event.posterFileId)}
 							<div class="media">
-								<img src={posterUrl(event.posterFileId)} alt="" loading="lazy" />
+								<img
+									src={posterUrl(event.posterFileId)}
+									alt=""
+									referrerpolicy="no-referrer"
+									onerror={() => brokenPosters.add(event.posterFileId!)}
+								/>
 							</div>
 						{:else}
 							<div class="media placeholder"><ColorInheritLogo /></div>
@@ -197,6 +217,10 @@
 
 <p class="tv-link">
 	Showing events on a TV in the church? <a href={processLink('/events/tv')}>Open TV mode</a>
+	{#if isEditor}
+		<span aria-hidden="true">·</span>
+		<a href={processLink('/events/admin')}>Admin center</a>
+	{/if}
 </p>
 
 <Dialog bind:this={dialogRef}>
@@ -253,11 +277,17 @@
 		color: white;
 	}
 
+	.hero-actions {
+		display: flex;
+		gap: 0.5rem;
+	}
+
 	.hero-head {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin: 0.75rem 0 1rem;
+		/* 0.5rem less below, matching the row's new top padding */
+		margin: 0.75rem 0 0.5rem;
 
 		h2 {
 			margin: 0;
@@ -312,7 +342,9 @@
 	.featured-row {
 		list-style: none;
 		margin: 0 auto;
-		padding: 0 1rem 0.5rem;
+		/* room above and below inside the scroll area, so a card lifting on hover
+		   (and its focus ring) isn't clipped */
+		padding: 0.5rem 1rem 0.75rem;
 		display: grid;
 		grid-auto-flow: column;
 		/* the next card peeks in from the right, so it's clear you can swipe */
@@ -380,9 +412,11 @@
 		}
 	}
 
+	/* Every card's picture area is poster-shaped (letter size, 8.5 × 11), so cards
+	   line up whether or not they have a poster */
 	.media {
-		aspect-ratio: 4 / 5;
-		background: black;
+		aspect-ratio: 8.5 / 11;
+		background: var(--deep-purple);
 
 		img {
 			width: 100%;
@@ -392,7 +426,6 @@
 		}
 
 		&.placeholder {
-			aspect-ratio: 16 / 9;
 			display: grid;
 			place-items: center;
 			background: var(--deep-purple);

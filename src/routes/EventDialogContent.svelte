@@ -2,7 +2,7 @@
 	import { sanitizeHTML } from '#lib/utils.ts';
 	import type { GcalEvent } from './+page.server';
 	import ColorInheritLogo from './ColorInheritLogo.svelte';
-	import { formatEventDate, formatEventTimes } from '#lib/agenda.ts';
+	import { formatEventDate, formatEventTimes, posterUrl } from '#lib/agenda.ts';
 
 	type Props = {
 		event: GcalEvent;
@@ -15,9 +15,8 @@
 	{#if event.attachments[0]}
 		<div class="event-snippet-img-wrapper">
 			<img
-				src={event.attachments[0]?.fileId
-					? `https://drive.google.com/thumbnail?id=${event.attachments[0].fileId}&sz=w1000`
-					: ''}
+				src={event.attachments[0]?.fileId ? posterUrl(event.attachments[0].fileId) : ''}
+				referrerpolicy="no-referrer"
 				alt={event.summary}
 			/>
 		</div>

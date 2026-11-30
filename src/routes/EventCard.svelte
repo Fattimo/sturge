@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { GcalEvent } from './+page.server';
-	import { formatEventDate } from '#lib/agenda.ts';
+	import { formatEventDate, posterUrl } from '#lib/agenda.ts';
 	import ColorInheritLogo from './ColorInheritLogo.svelte';
 	import Dialog from './Dialog.svelte';
 	import EventDialogContent from './EventDialogContent.svelte';
@@ -23,9 +23,8 @@
 >
 	{#if event.attachments[0]}
 		<img
-			src={event.attachments[0]?.fileId
-				? `https://drive.google.com/thumbnail?id=${event.attachments[0].fileId}&sz=w1000`
-				: ''}
+			src={event.attachments[0]?.fileId ? posterUrl(event.attachments[0].fileId) : ''}
+			referrerpolicy="no-referrer"
 			alt={event.summary}
 		/>
 	{:else}
