@@ -37,6 +37,8 @@
 		gap: 20px;
 		width: 100%;
 		max-width: 1000px;
+		/* center in the parent; its justify-items only works in grid layout in some browsers */
+		margin-inline: auto;
 
 		--negative-margin: 0;
 		--text-size: 40%;

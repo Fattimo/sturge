@@ -267,7 +267,7 @@
 			--padding-x: 1rem;
 
 			backdrop-filter: contrast(70%) blur(1px);
-			width: calc(100% - 2 * var(--padding-x));
+			width: 100%;
 			height: 100%;
 
 			padding: 0 var(--padding-x);
@@ -416,6 +416,8 @@
 		padding: 2rem;
 		margin: 0 auto;
 		max-width: 1000px;
+		/* 1000px is the content width; padding sits outside it */
+		box-sizing: content-box;
 
 		> div:first-child {
 			display: flex;
@@ -477,6 +479,8 @@
 			margin: 0 auto;
 			padding: 1rem;
 			max-width: 1000px;
+			/* 1000px is the content width; padding sits outside it */
+			box-sizing: content-box;
 
 			@media (min-width: 700px) {
 				padding: 2rem;
@@ -509,6 +513,8 @@
 			margin: 0 auto;
 			padding: 1rem;
 			max-width: 1000px;
+			/* 1000px is the content width; padding sits outside it */
+			box-sizing: content-box;
 			color: white;
 
 			display: grid;
@@ -606,6 +612,8 @@
 
 		.mission-content {
 			max-width: 1000px;
+			/* 1000px is the content width; padding sits outside it */
+			box-sizing: content-box;
 			margin: 0 auto;
 			padding: 2rem 1rem;
 

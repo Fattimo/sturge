@@ -27,7 +27,7 @@
 	}
 
 	/**
-	 * Close the dialog
+	 * Close the dialog (the exit animation is handled in CSS)
 	 */
 	export function close() {
 		dialog?.close();
@@ -42,25 +42,12 @@
 		// landed on the backdrop. (Comparing coordinates breaks for keyboard and
 		// VoiceOver activations, which report clientX/clientY as 0.)
 		if (e.target === dialog) {
-			dialog.close();
+			close();
 		}
-	}
-
-	/**
-	 * Handle escape key (native behavior, but we can add custom logic if needed)
-	 */
-	function handleClose() {
-		// You can add custom close logic here if needed
 	}
 </script>
 
-<dialog
-	bind:this={dialog}
-	onclick={handleBackdropClick}
-	onclose={handleClose}
-	class="dialog"
-	tabindex="-1"
->
+<dialog bind:this={dialog} onclick={handleBackdropClick} class="dialog" tabindex="-1">
 	<div class="dialog-content">
 		<button type="button" class="close-button" aria-label="Close" onclick={close}>
 			<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -88,25 +75,45 @@
 			display var(--transition-common) allow-discrete;
 	}
 
-	/* Closed state */
+	/* Closed state (the exit animation transitions into this) */
 	.dialog:not([open]) {
 		opacity: 0;
+		transform: translateY(8px) scale(0.98);
 	}
 
 	/* Open state */
 	.dialog[open] {
 		opacity: 1;
+		transform: none;
 	}
 
 	/* Starting style for animation from display: none */
 	@starting-style {
 		.dialog[open] {
 			opacity: 0;
+			transform: translateY(8px) scale(0.98);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dialog,
+		.dialog::backdrop {
+			transition: none;
 		}
 	}
 
 	/* Dialog base styles */
 	.dialog {
+		/*
+		 * Chrome keeps a closing dialog in the top layer via the `overlay` transition.
+		 * Firefox and Safari don't support `overlay`, so the dialog drops out of the
+		 * top layer while it fades; fixed centering keeps it in place instead of
+		 * jumping to its spot in the page. (Their ::backdrop still vanishes at once.)
+		 */
+		position: fixed;
+		inset: 0;
+		margin: auto;
+		z-index: 1000;
 		padding: 0;
 		border: none;
 		border-radius: 12px;
@@ -130,6 +137,23 @@
 	/* Stop the page behind the dialog from scrolling (notably on iOS) */
 	:global(html:has(dialog[open])) {
 		overflow: hidden;
+		/*
+		 * The ::backdrop doesn't cover the reserved scrollbar gutter, which shows
+		 * the <html> background while scrolling is locked. Tint it to match the
+		 * backdrop over cream: black at 0.5 alpha x 0.35 opacity = 17.5%.
+		 */
+		background: color-mix(in srgb, var(--cream), black 17.5%);
+	}
+
+	/*
+	 * Animate the gutter only where the backdrop itself animates (browsers with
+	 * `overlay` support, e.g. Chrome). Firefox and Safari show and remove the
+	 * backdrop instantly, so the gutter snaps in and out with it.
+	 */
+	@supports (overlay: auto) {
+		:global(html) {
+			transition: background-color 0.2s ease-in-out;
+		}
 	}
 
 	/* Backdrop animation */
@@ -151,16 +175,16 @@
 		}
 	}
 
-	/* Backdrop closed state */
-	.dialog:not([open])::backdrop {
-		opacity: 0;
-		backdrop-filter: blur(0px);
-	}
-
 	/* Backdrop open state */
 	.dialog[open]::backdrop {
 		opacity: 0.35;
 		backdrop-filter: blur(4px);
+	}
+
+	/* Backdrop closed state */
+	.dialog:not([open])::backdrop {
+		opacity: 0;
+		backdrop-filter: blur(0px);
 	}
 
 	/* Content container */

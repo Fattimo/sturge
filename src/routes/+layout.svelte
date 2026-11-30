@@ -107,6 +107,8 @@
 		.content-area {
 			padding: 1em;
 			max-width: 1000px;
+			/* 1000px is the content width; padding sits outside it */
+			box-sizing: content-box;
 			margin: 0 auto;
 
 			@media (min-width: 700px) {

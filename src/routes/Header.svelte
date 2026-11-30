@@ -53,6 +53,45 @@
 		z-index: 100;
 	}
 
+	/*
+	 * Soft cream fade behind the header once the page scrolls, so the logo and
+	 * buttons stay legible over content. Driven by a scroll timeline (no JS):
+	 * it fades in over the first 80px of scrolling.
+	 */
+	@supports (animation-timeline: scroll()) {
+		header::before {
+			content: '';
+			position: absolute;
+			inset: 0 0 -3rem;
+			z-index: -1;
+			pointer-events: none;
+
+			/* One mask fades both the tint and the blur together, so there's a single
+			   soft edge rather than the tint and blur ending at different points */
+			background: color-mix(in oklch, var(--cream) 80%, transparent);
+			backdrop-filter: blur(3px);
+			-webkit-backdrop-filter: blur(3px);
+			mask-image: linear-gradient(
+				to bottom,
+				black 35%,
+				rgb(0 0 0 / 0.75) 55%,
+				rgb(0 0 0 / 0.35) 75%,
+				transparent
+			);
+
+			opacity: 0;
+			animation: header-fade-in linear both;
+			animation-timeline: scroll(root);
+			animation-range: 0 80px;
+		}
+	}
+
+	@keyframes header-fade-in {
+		to {
+			opacity: 1;
+		}
+	}
+
 	nav {
 		display: contents;
 	}

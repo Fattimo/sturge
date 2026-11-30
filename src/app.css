@@ -1,5 +1,104 @@
 @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap');
 
+/*
+ * A (more) Modern CSS Reset by Andy Bell
+ * https://piccalil.li/blog/a-more-modern-css-reset/
+ * Licensed under CC BY 4.0
+ */
+
+/* Box sizing rules */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+/* Prevent font size inflation */
+html {
+	-moz-text-size-adjust: none;
+	-webkit-text-size-adjust: none;
+	text-size-adjust: none;
+}
+
+/* Remove default margin in favour of better control in authored CSS */
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+	margin-block-end: 0;
+}
+
+/* Remove list styles on ul, ol elements with a list role, which suggests default styling will be removed */
+ul[role='list'],
+ol[role='list'] {
+	list-style: none;
+}
+
+/* Set core body defaults */
+body {
+	min-height: 100vh;
+	line-height: 1.5;
+}
+
+/* Set shorter line heights on headings and interactive elements */
+h1,
+h2,
+h3,
+h4,
+button,
+input,
+label {
+	line-height: 1.1;
+}
+
+/* Balance text wrapping on headings */
+h1,
+h2,
+h3,
+h4 {
+	text-wrap: balance;
+}
+
+/* A elements that don't have a class get default styles */
+a:not([class]) {
+	text-decoration-skip-ink: auto;
+	color: currentColor;
+}
+
+/* Make images easier to work with */
+img,
+picture {
+	max-width: 100%;
+	display: block;
+}
+
+/* Inherit fonts for inputs and buttons */
+input,
+button,
+textarea,
+select {
+	font-family: inherit;
+	font-size: inherit;
+}
+
+/* Make sure textareas without a rows attribute are not tiny */
+textarea:not([rows]) {
+	min-height: 10em;
+}
+
+/* Anything that has been anchored to should have extra scroll margin */
+:target {
+	scroll-margin-block: 5ex;
+}
+
+/* ---- Site styles ---- */
+
 :root {
 	--font-body:
 		Lexend, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
@@ -15,6 +114,8 @@
 	--pink: #b12849;
 	--orange: #e85e27;
 	--brown: #5d4850;
+	/* warm neutral, a step toward the creams */
+	--scrollbar-thumb: oklch(0.68 0.025 60);
 	--sand: oklch(0.6482 0.1252 76.84);
 	--khaki: oklch(0.8474 0.0685 64.91);
 	--cream: oklch(0.9339 0.0217 69.78);
@@ -33,4 +134,34 @@ input,
 textarea,
 select {
 	font-size: 16px;
+}
+
+/*
+ * Thin scrollbar with a warm neutral thumb (inherited by inner scrollers like the dialog).
+ * scrollbar-gutter keeps its space reserved while an open dialog sets
+ * overflow: hidden on <html>, so the page doesn't shift sideways.
+ */
+html {
+	scrollbar-width: thin;
+	scrollbar-color: var(--scrollbar-thumb) var(--cream);
+	scrollbar-gutter: stable;
+	/* the reserved gutter shows the root background while a dialog hides the
+	   scrollbar; match the track so it doesn't change color */
+	background: var(--cream);
+}
+
+/* Fallback for browsers without scrollbar-color (older Safari) */
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--cream);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--scrollbar-thumb);
+	border-radius: 8px;
+	border: 2px solid var(--cream);
 }
