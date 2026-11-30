@@ -17,7 +17,18 @@
 		type ApiEvent,
 		type EventDraft
 	} from '#lib/calendar-api.ts';
-	import { signIn, SignInError, type GoogleSession } from '#lib/google-auth.ts';
+	import {
+		dropSavedSession,
+		forgetSession,
+		rememberedAccount,
+		rememberSession,
+		savedSession,
+		signIn,
+		SignInError,
+		type GoogleSession,
+		type RememberedAccount
+	} from '#lib/google-auth.ts';
+	import { onMount } from 'svelte';
 	import { processLink } from '#lib/utils.ts';
 	import { GOOGLE_CLIENT_ID } from '../../../constants';
 	import Dialog from '../../Dialog.svelte';
@@ -80,11 +91,31 @@
 	const canEdit = $derived(phase === 'ready');
 
 	// ---- signing in ----
-	async function startSignIn() {
+	// Who last signed in on this browser, for the one-click "Continue as"
+	let lastAccount = $state<RememberedAccount | null>(null);
+
+	// Pick up a sign-in from earlier in this browser, if it hasn't expired
+	onMount(() => {
+		lastAccount = rememberedAccount();
+		const saved = savedSession();
+		if (saved) {
+			session = saved;
+			refresh().catch((e) => {
+				notice = { kind: 'error', text: e instanceof Error ? e.message : String(e) };
+			});
+		}
+	});
+
+	async function startSignIn(opts: { chooseAccount?: boolean } = {}) {
 		notice = null;
 		phase = 'signing-in';
 		try {
-			session = await signIn(GOOGLE_CLIENT_ID);
+			session = await signIn(GOOGLE_CLIENT_ID, {
+				hint: lastAccount?.email,
+				chooseAccount: opts.chooseAccount
+			});
+			rememberSession(session);
+			lastAccount = { email: session.email, name: session.name };
 			await refresh();
 		} catch (e) {
 			session = null;
@@ -94,6 +125,8 @@
 	}
 
 	function signOutNow() {
+		forgetSession();
+		lastAccount = null;
 		session = null;
 		liveEvents = [];
 		phase = 'signed-out';
@@ -114,13 +147,17 @@
 		if (!session || Date.now() > session.expiresAt - 30_000) {
 			session = null;
 			phase = 'signed-out';
-			notice = { kind: 'error', text: 'Your sign-in has expired. Please sign in again.' };
+			notice = {
+				kind: 'error',
+				text: 'Google sign-ins last about an hour, and yours has run out. Click Continue to keep going.'
+			};
 			return;
 		}
 		try {
 			return await call(session.token);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) {
+				dropSavedSession();
 				session = null;
 				phase = 'signed-out';
 			}
@@ -276,16 +313,31 @@
 	{#if phase === 'signed-out' || phase === 'signing-in'}
 		<div class="sign-in">
 			<div>
-				<h2>Sign in</h2>
-				<p>
-					Use the Google account the church calendar is shared with. Only people who can edit the
-					calendar can make changes here.
-				</p>
+				{#if lastAccount}
+					<h2>Welcome back</h2>
+					<p>
+						Continue as <b>{lastAccount.email}</b>, or
+						<button
+							type="button"
+							class="link"
+							onclick={() => startSignIn({ chooseAccount: true })}
+							disabled={phase === 'signing-in'}
+						>
+							use a different account
+						</button>.
+					</p>
+				{:else}
+					<h2>Sign in</h2>
+					<p>
+						Use the Google account the church calendar is shared with. Only people who can edit the
+						calendar can make changes here.
+					</p>
+				{/if}
 			</div>
 			<button
 				type="button"
 				class="button primary"
-				onclick={startSignIn}
+				onclick={() => startSignIn()}
 				disabled={phase === 'signing-in'}
 			>
 				<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -306,7 +358,7 @@
 						fill="#EA4335"
 					/>
 				</svg>
-				{phase === 'signing-in' ? 'Signing in…' : 'Sign in with Google'}
+				{phase === 'signing-in' ? 'Signing in…' : lastAccount ? 'Continue' : 'Sign in with Google'}
 			</button>
 		</div>
 	{:else if phase === 'no-access'}

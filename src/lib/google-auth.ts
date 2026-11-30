@@ -24,7 +24,9 @@ type TokenResponse = {
 	error_description?: string;
 };
 
-type TokenClient = { requestAccessToken: (overrides?: { prompt?: string; hint?: string }) => void };
+type TokenClient = {
+	requestAccessToken: (overrides?: { prompt?: string; login_hint?: string }) => void;
+};
 
 type GoogleOAuth2 = {
 	initTokenClient: (config: {
@@ -74,7 +76,7 @@ export class SignInError extends Error {}
  */
 export async function signIn(
 	clientId: string,
-	opts: { hint?: string } = {}
+	opts: { hint?: string; chooseAccount?: boolean } = {}
 ): Promise<GoogleSession> {
 	const oauth2 = await loadGoogleSignIn();
 	const response = await new Promise<TokenResponse>((resolve, reject) => {
@@ -93,7 +95,11 @@ export async function signIn(
 					)
 				)
 		});
-		client.requestAccessToken({ prompt: '', hint: opts.hint });
+		// With a hint and no prompt, Google can finish without asking anything
+		client.requestAccessToken({
+			prompt: opts.chooseAccount ? 'select_account' : '',
+			login_hint: opts.chooseAccount ? undefined : opts.hint
+		});
 	});
 
 	if (response.error || !response.access_token) {
@@ -132,3 +138,59 @@ export async function signIn(
  * We don't revoke the grant: revoking would make Google show the permission
  * screen again next time, which is more confusing than helpful here.
  */
+
+// ---- remembering the sign-in in this browser ----
+//
+// Google's access token lasts about an hour, and getting a longer-lived one
+// needs a server. So we keep the token until it expires (reloads and new tabs
+// stay signed in), and remember which account it was so renewing is one click.
+
+const SESSION_KEY = 'sturge-admin-session';
+const ACCOUNT_KEY = 'sturge-admin-account';
+
+export type RememberedAccount = { email: string; name: string };
+
+function read<T>(key: string): T | null {
+	try {
+		const raw = localStorage.getItem(key);
+		return raw ? (JSON.parse(raw) as T) : null;
+	} catch {
+		return null;
+	}
+}
+
+function write(key: string, value: unknown) {
+	try {
+		if (value === null) localStorage.removeItem(key);
+		else localStorage.setItem(key, JSON.stringify(value));
+	} catch {
+		// storage blocked (private window etc.): just don't remember
+	}
+}
+
+/** Keep the session (until it expires) and the account (for "Continue as") */
+export function rememberSession(session: GoogleSession) {
+	write(SESSION_KEY, session);
+	write(ACCOUNT_KEY, { email: session.email, name: session.name } satisfies RememberedAccount);
+}
+
+/** The saved session, if it has at least a minute left */
+export function savedSession(): GoogleSession | null {
+	const session = read<GoogleSession>(SESSION_KEY);
+	if (!session || Date.now() > session.expiresAt - 60_000) {
+		write(SESSION_KEY, null);
+		return null;
+	}
+	return session;
+}
+
+export const rememberedAccount = () => read<RememberedAccount>(ACCOUNT_KEY);
+
+/** Drop the saved token (Google rejected it) but keep the account for "Continue as" */
+export const dropSavedSession = () => write(SESSION_KEY, null);
+
+/** Signing out forgets both, so the next person on this computer starts fresh */
+export function forgetSession() {
+	write(SESSION_KEY, null);
+	write(ACCOUNT_KEY, null);
+}
