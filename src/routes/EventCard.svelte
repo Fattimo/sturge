@@ -77,6 +77,7 @@
 		width: 100%;
 		aspect-ratio: 8.5 / 11;
 		object-fit: cover;
+		border-radius: var(--radius-sm);
 	}
 
 	.img-placeholder {
@@ -84,7 +85,6 @@
 		align-items: center;
 		justify-content: center;
 		background-color: var(--deep-purple);
-		border-radius: 0.25rem;
 		color: var(--light-cream);
 	}
 </style>

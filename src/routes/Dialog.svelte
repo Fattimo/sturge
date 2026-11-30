@@ -116,7 +116,7 @@
 		z-index: 1000;
 		padding: 0;
 		border: none;
-		border-radius: 12px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 		max-width: 90vw;
 		/* dvh excludes iOS Safari's toolbars, so the bottom isn't cut off */

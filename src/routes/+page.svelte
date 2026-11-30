@@ -15,13 +15,15 @@
 		ALL_CALENDAR_LINK,
 		GOOGLE_MAPS_LINK,
 		YOUTUBE_LINK,
-		EMAIL_ACCESS_KEY
+		EMAIL_ACCESS_KEY,
+		SERVICE_TIMES
 	} from '../constants';
 	import { asset } from '$app/paths';
 
 	const { data }: PageProps = $props();
-	const { events, firstVideo } = data;
-	const firstEvent = events[0];
+	const { events, hasFeatured, firstVideo } = data;
+	// The banner and its pop-up only announce featured events
+	const firstEvent = hasFeatured ? events[0] : undefined;
 
 	let dialogRef: Dialog;
 
@@ -81,7 +83,8 @@
 	<section class="worship-times">
 		<div class="worship-times-content">
 			<h1>Sturge Presbyterian Church</h1>
-			Join us for worship services on Sundays at<br /> 9:00am Japanese &bull; 10:45am English
+			Join us for worship services on Sundays at<br />
+			{SERVICE_TIMES.japanese}am Japanese &bull; {SERVICE_TIMES.english}am English
 		</div>
 		<div class="multiply-layer"></div>
 	</section>
@@ -111,7 +114,8 @@
 			<PhotoNode title="worship with us">
 				{#snippet description()}
 					JOIN US ON SUNDAYS AT <div class="service-blurb">
-						9∶00 AM Japanese Service<br />10∶45 AM English Service
+						{SERVICE_TIMES.japanese.replace(':', '∶')} AM Japanese Service<br />
+						{SERVICE_TIMES.english.replace(':', '∶')} AM English Service
 					</div>
 					<div class="service-buttons">
 						<PillButton href={ENGLISH_ZOOM_LINK}>ENGLISH ZOOM</PillButton>
@@ -132,8 +136,8 @@
 		</div>
 		<section class="upcoming-events">
 			<div>
-				<h1>Featured Events</h1>
-				<PillButton href={ALL_CALENDAR_LINK}>All Events</PillButton>
+				<h1>{hasFeatured ? 'Featured Events' : 'Upcoming Events'}</h1>
+				<PillButton href={processLink('/events')}>All Events</PillButton>
 			</div>
 			<ul>
 				{#each events as event (`${event.summary}-${event.start}`)}
@@ -155,13 +159,13 @@
 					width="100%"
 					height="100%"
 					src={`https://www.youtube.com/embed/${firstVideo?.id || 'Hbz8Slq6N5s'}`}
-					title="YouTube video player"
+					title={firstVideo?.title ?? 'Latest sermon'}
 					frameborder="0"
 					allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 					allowfullscreen
 				>
 				</iframe>
-				<span>{firstVideo?.description || 'Random video!'}</span>
+				{#if firstVideo?.title}<span>{firstVideo.title}</span>{/if}
 			</div>
 		</div>
 	</section>
@@ -258,9 +262,16 @@
 			aspect-ratio: 6 / 2;
 		}
 
+		/* in the flow under the tagline until the hero is tall enough (about
+		   900px wide) for it to sit near the bottom without overlapping */
 		.zoom-button {
-			position: absolute;
-			bottom: 3rem;
+			margin-top: 0.75rem;
+
+			@media (min-width: 900px) {
+				position: absolute;
+				bottom: 3rem;
+				margin-top: 0;
+			}
 		}
 
 		.hero-text {
@@ -561,7 +572,7 @@
 				background-color: var(--light-gray);
 				margin: 0;
 				border: 0;
-				border-radius: 0.25rem;
+				border-radius: var(--radius-sm);
 				resize: vertical;
 
 				&::placeholder {
@@ -578,7 +589,7 @@
 				background-color: var(--orange);
 				padding: 0.5rem;
 				border: none;
-				border-radius: 0.25rem;
+				border-radius: var(--radius-sm);
 				color: white;
 
 				font-size: 0.7rem;

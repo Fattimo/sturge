@@ -123,6 +123,14 @@ textarea:not([rows]) {
 	--gray: #222222;
 	--light-gray: oklch(0.6719 0.0048 301.35);
 	--green: #277531;
+
+	/*
+	 * Corner radii: small things (form fields, row highlights, small cards),
+	 * cards and panels, and pill-shaped buttons and tags. Circles use 50%.
+	 */
+	--radius-sm: 0.5rem;
+	--radius-md: 0.75rem;
+	--radius-pill: 999px;
 }
 
 body {

@@ -16,13 +16,16 @@
 		  }
 	);
 	const { children, href, onclick, className, size = 'md' }: Props = $props();
+
+	// Links off the site open in a new tab; links within it don't
+	const external = $derived(href?.startsWith('http') ?? false);
 </script>
 
 <svelte:element
 	this={href ? 'a' : 'button'}
 	{href}
-	target="_blank"
-	rel="noopener noreferrer"
+	target={external ? '_blank' : undefined}
+	rel={external ? 'noopener noreferrer' : undefined}
 	{onclick}
 	role={href ? 'link' : 'button'}
 	class={`${className ? `.${className}` : ''}`}
@@ -57,7 +60,7 @@
 		}
 
 		border: 1px solid currentColor;
-		border-radius: 1rem;
+		border-radius: var(--radius-pill);
 		color: currentColor;
 		background: transparent;
 		text-wrap: nowrap;

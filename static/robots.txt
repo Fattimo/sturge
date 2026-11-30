@@ -1,3 +1,4 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+# Event admin page: not for search engines (it also has a noindex meta tag)
+Disallow: /events/admin

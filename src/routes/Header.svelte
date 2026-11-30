@@ -38,7 +38,10 @@
 					</a>
 				</li>
 			{/if}
-			<li>
+			<li class="events-link">
+				<PillButton href={processLink('/events')}>Events</PillButton>
+			</li>
+			<li class="give">
 				<PillButton href={GIVE_LINK}>Give</PillButton>
 			</li>
 		</ul>
@@ -139,6 +142,16 @@
 		}
 		> li:nth-child(8) {
 			color: var(--sand);
+		}
+
+		/* keep Give sand-colored wherever it lands in the list */
+		> li.give {
+			color: var(--sand);
+		}
+
+		> li.events-link {
+			color: var(--deep-purple);
+			margin-right: 0.5rem;
 		}
 	}
 

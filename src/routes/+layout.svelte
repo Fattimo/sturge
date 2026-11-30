@@ -8,7 +8,7 @@
 	import '../app.css';
 	import FooterLogo from './FooterLogo.svelte';
 	import { processLink } from '#lib/utils.ts';
-	import { EMAIL_ACCESS_KEY } from '../constants';
+	import { EMAIL_ACCESS_KEY, SERVICE_TIMES } from '../constants';
 
 	const { children }: LayoutProps = $props();
 </script>
@@ -42,8 +42,8 @@
 			</div>
 			<div class="join">
 				<b>Join us for Sunday worship</b>
-				<span>9:00am Japanese service</span>
-				<span>10:45am English service</span>
+				<span>{SERVICE_TIMES.japanese}am Japanese service</span>
+				<span>{SERVICE_TIMES.english}am English service</span>
 			</div>
 			<div class="logo"><FooterLogo /></div>
 			<div class="contact">
@@ -74,6 +74,9 @@
 
 <style>
 	.app {
+		/* own background, so the <html> tint behind an open dialog only shows in
+		   the scrollbar gutter, not under page content */
+		background: var(--cream);
 		display: flex;
 		flex-direction: column;
 		min-height: 100vh;
@@ -88,8 +91,9 @@
 		margin: 0 auto;
 		box-sizing: border-box;
 		max-width: 100vw;
-		overflow-x: hidden;
-		overflow-y: auto;
+		/* clip, not hidden: hidden would make <main> a scroll container and
+		   stop sticky elements inside it (like the events week labels) sticking */
+		overflow-x: clip;
 	}
 
 	footer {
@@ -161,7 +165,7 @@
 					border: 1px solid white;
 					color: white;
 					padding: 0.5rem 0.75rem;
-					border-radius: 10px;
+					border-radius: var(--radius-sm);
 
 					&::placeholder {
 						color: lightgray;
@@ -174,7 +178,7 @@
 					text-transform: uppercase;
 					padding: 0.5rem 0.75rem;
 					border: none;
-					border-radius: 10px;
+					border-radius: var(--radius-sm);
 					font: inherit;
 					cursor: pointer;
 				}
