@@ -119,19 +119,57 @@ const featuredPatch = (featured: boolean): Partial<ApiEvent> => ({
 	extendedProperties: { shared: { featured: featured ? 'true' : (null as unknown as string) } }
 });
 
+const DRIVE = 'https://www.googleapis.com/drive/v3';
+const POSTER_FOLDER = 'Sturge event posters';
+const FOLDER_TYPE = 'application/vnd.google-apps.folder';
+
 /**
- * Upload a poster to the volunteer's Drive, make it viewable by anyone with
- * the link (so the website can show it), and return it as an event attachment.
+ * The volunteer's "Sturge event posters" folder in their Drive, made the first
+ * time they upload. (With the limited Drive permission the app only sees files
+ * and folders it created itself, so this finds the folder it made before.)
  */
-export async function uploadPoster(token: string, file: File) {
+async function posterFolderId(token: string) {
+	const q = `name = '${POSTER_FOLDER}' and mimeType = '${FOLDER_TYPE}' and trashed = false`;
+	const found = await api<{ files: { id: string }[] }>(
+		token,
+		`${DRIVE}/files?${new URLSearchParams({ q, fields: 'files(id)', pageSize: '1' })}`
+	);
+	if (found.files[0]) return found.files[0].id;
+	const created = await api<{ id: string }>(token, `${DRIVE}/files?fields=id`, {
+		method: 'POST',
+		body: JSON.stringify({ name: POSTER_FOLDER, mimeType: FOLDER_TYPE })
+	});
+	return created.id;
+}
+
+/** "Christmas Eve Service - 2026-12-24.jpg" (characters Drive dislikes removed) */
+const posterName = (file: File, event: { title: string; date: string }) => {
+	const ext = file.name.match(/\.[A-Za-z0-9]+$/)?.[0] ?? '';
+	const title =
+		event.title
+			.replace(/[\\/:*?"<>|]+/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim() || 'Event';
+	return `${title} - ${event.date}${ext.toLowerCase()}`;
+};
+
+/**
+ * Upload a poster into the volunteer's "Sturge event posters" folder, named
+ * after the event and its date, make it viewable by anyone with the link (so
+ * the website can show it), and return it as an event attachment.
+ */
+export async function uploadPoster(
+	token: string,
+	file: File,
+	event: { title: string; date: string }
+) {
+	const folder = await posterFolderId(token);
 	const form = new FormData();
 	form.append(
 		'metadata',
 		new Blob(
-			[JSON.stringify({ name: `Sturge event poster - ${file.name}`, mimeType: file.type })],
-			{
-				type: 'application/json'
-			}
+			[JSON.stringify({ name: posterName(file, event), mimeType: file.type, parents: [folder] })],
+			{ type: 'application/json' }
 		)
 	);
 	form.append('file', file);
@@ -140,7 +178,7 @@ export async function uploadPoster(token: string, file: File) {
 		'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,webViewLink',
 		{ method: 'POST', body: form }
 	);
-	await api(token, `https://www.googleapis.com/drive/v3/files/${uploaded.id}/permissions`, {
+	await api(token, `${DRIVE}/files/${uploaded.id}/permissions`, {
 		method: 'POST',
 		body: JSON.stringify({ role: 'reader', type: 'anyone' })
 	});

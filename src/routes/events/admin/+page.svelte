@@ -189,7 +189,9 @@
 		formError = null;
 		try {
 			await withSession(async (token) => {
-				const attachment = poster ? await uploadPoster(token, poster) : null;
+				const attachment = poster
+					? await uploadPoster(token, poster, { title: draft.title, date: draft.date })
+					: null;
 				const attachments = attachment ? { attachments: [attachment] } : {};
 
 				if (!editing) {

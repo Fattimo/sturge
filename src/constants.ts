@@ -15,17 +15,15 @@ export const YOUTUBE_LINK = 'https://www.youtube.com/@sturgechurch';
 export const STURGE_CHANNEL_ID = 'UCAAKEN_t0O0DA2OToKlpljg';
 
 /**
- * Google sign-in for the events admin page. Client IDs are public by design;
- * each only works from its listed site.
- * - Live site: "Sturge Events admin (sturge.org)" in the sturge-events-admin
- *   project, allowed only from https://sturge.org, with a per-user request cap.
- * - Development: "Sturge Events admin (local development only)" in the
- *   sturge-website project, allowed only from http://localhost:5173. That
- *   project stays in testing, so only its listed test users can sign in.
+ * Google sign-in for the events admin page: the "Sturge Events admin" client in
+ * the sturge-website Google Cloud project (owned by tech@sturge.org). Public by
+ * design; it only works from https://sturge.org and http://localhost:5173.
+ * The project stays in Google's testing mode, so only the listed test users
+ * (the calendar's editors) can sign in. Add new editors there, under Google
+ * Auth Platform > Audience > Test users.
  */
-const SITE_CLIENT_ID = '941678538455-l6d71archi2gdbbj16ivfsm4rma6jijq.apps.googleusercontent.com';
-const DEV_CLIENT_ID = '257878962549-6kefes19r79un5hgc0e5v4cmg2c21sbm.apps.googleusercontent.com';
-export const GOOGLE_CLIENT_ID = dev ? DEV_CLIENT_ID : SITE_CLIENT_ID;
+export const GOOGLE_CLIENT_ID =
+	'257878962549-6kefes19r79un5hgc0e5v4cmg2c21sbm.apps.googleusercontent.com';
 
 export const ALL_CALENDAR_ID =
 	'c_a123bcb9a3eb6e25dd22b13613e4fe2441c3c0b3d61504a36a0e4001610d8cd0@group.calendar.google.com';
