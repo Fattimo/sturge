@@ -657,7 +657,7 @@
 		margin-top: 0.9em;
 		font-size: 1.4em;
 		padding-left: 0.8em;
-		border-left: 0.25em solid var(--sand);
+		border-left: 0.25em solid var(--deep-purple);
 	}
 
 	.description {

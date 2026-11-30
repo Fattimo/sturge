@@ -371,7 +371,9 @@
 		border: none;
 		border-radius: var(--radius-md);
 		overflow: hidden;
-		background: var(--light-cream);
+		/* no background of its own: a cream layer under the poster would show
+		   as a light fringe on the anti-aliased corners. The text area has it. */
+		background: transparent;
 		color: var(--gray);
 		font: inherit;
 		text-align: left;
@@ -442,6 +444,7 @@
 		gap: 0.15rem;
 		padding: 1rem 1.25rem 1.25rem;
 		flex: 1;
+		background: var(--light-cream);
 
 		h3 {
 			margin: 0.6rem 0 0.35rem;
@@ -481,7 +484,7 @@
 	.card-where {
 		margin-top: 0.35rem;
 		padding-left: 0.6rem;
-		border-left: 3px solid var(--sand);
+		border-left: 3px solid var(--deep-purple);
 		font-size: 0.9rem;
 	}
 
@@ -760,9 +763,17 @@
 		text-align: left;
 		cursor: pointer;
 
+		transition:
+			background-color 0.15s ease,
+			box-shadow 0.15s ease;
+
+		/* brighter and lifted, rather than tinted: a darker tint lands right on
+		   the page's own cream and the card disappears */
 		&:hover,
 		&:focus-visible {
-			background: color-mix(in oklch, var(--light-cream), var(--deep-purple) 6%);
+			/* a step lighter than the card's cream, keeping its warmth */
+			background: oklch(0.982 0.012 72);
+			box-shadow: 0 0.25rem 0.75rem rgb(93 72 60 / 0.12);
 		}
 
 		&:focus-visible {
