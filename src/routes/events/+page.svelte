@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 	import type { CalendarEvent } from '#lib/calendar.ts';
-	import { weekdayOf } from '#lib/calendar.ts';
+	import { weekdaysOf } from '#lib/calendar.ts';
 	import {
 		agendaOf,
 		atChurch,
@@ -40,16 +40,6 @@
 	const regularInfo = $derived(regularsOf(data.events));
 	const highlights = $derived(highlightsOf(upcoming, regularInfo.ids, 8));
 	const agenda = $derived(agendaOf(upcoming, regularInfo.ids, now));
-
-	const DAY_NAMES: Record<string, string> = {
-		Sun: 'Sundays',
-		Mon: 'Mondays',
-		Tue: 'Tuesdays',
-		Wed: 'Wednesdays',
-		Thu: 'Thursdays',
-		Fri: 'Fridays',
-		Sat: 'Saturdays'
-	};
 
 	// ---- event details pop-up (the same one the homepage uses) ----
 	let dialogRef: Dialog;
@@ -191,7 +181,7 @@
 					<li>
 						<button type="button" class="weekly-card" onclick={() => openEvent(event)}>
 							<span class="weekly-when">
-								{DAY_NAMES[weekdayOf(event)] ?? weekdayOf(event)} · {shortTime(event)}
+								{weekdaysOf(event)} · {shortTime(event)}
 							</span>
 							<span class="weekly-name">{event.summary}</span>
 							{#if event.location}

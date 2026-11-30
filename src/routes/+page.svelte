@@ -19,6 +19,7 @@
 		SERVICE_TIMES
 	} from '../constants';
 	import { asset } from '$app/paths';
+	import { formatEventDate } from '#lib/agenda.ts';
 
 	const { data }: PageProps = $props();
 	const { events, hasFeatured, firstVideo } = data;
@@ -52,7 +53,7 @@
 			<div class="multiply-layer"></div>
 
 			<div class="banner-content">
-				Save the date: {new Date(firstEvent.start).toLocaleDateString(undefined, {
+				Save the date: {formatEventDate(firstEvent.start, {
 					year: 'numeric',
 					month: 'long',
 					day: 'numeric'

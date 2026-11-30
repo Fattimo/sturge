@@ -44,6 +44,20 @@ type SeriesInfo = Pick<CalendarEvent, 'start' | 'allDay' | 'featured' | 'recurri
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
+const WEEKDAY_PLURALS: Record<string, string> = {
+	Sun: 'Sundays',
+	Mon: 'Mondays',
+	Tue: 'Tuesdays',
+	Wed: 'Wednesdays',
+	Thu: 'Thursdays',
+	Fri: 'Fridays',
+	Sat: 'Saturdays'
+};
+
+/** "Sundays", "Wednesdays", ... in church time */
+export const weekdaysOf = (e: Pick<CalendarEvent, 'start' | 'allDay'>) =>
+	WEEKDAY_PLURALS[weekdayOf(e)] ?? weekdayOf(e);
+
 /**
  * Weekly regulars: repeating events (Sunday services, Bible study, ...) that
  * happen 3+ times in the list, always on the same weekday, with at least two

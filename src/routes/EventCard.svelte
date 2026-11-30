@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { GcalEvent } from './+page.server';
+	import { formatEventDate } from '#lib/agenda.ts';
 	import ColorInheritLogo from './ColorInheritLogo.svelte';
 	import Dialog from './Dialog.svelte';
 	import EventDialogContent from './EventDialogContent.svelte';
@@ -33,11 +34,7 @@
 		</div>
 	{/if}
 	<span class="date">
-		{new Date(event.start).toLocaleDateString(undefined, {
-			year: 'numeric',
-			month: 'long',
-			day: 'numeric'
-		})}
+		{formatEventDate(event.start, { year: 'numeric', month: 'long', day: 'numeric' })}
 	</span>
 	<span class="event-title">
 		{event.summary}

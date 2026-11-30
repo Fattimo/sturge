@@ -54,6 +54,24 @@ export const notOver = <T extends AgendaEvent>(events: T[], now: Date) =>
 
 // ---- formatting ----
 
+/** All-day events come from Google as a bare YYYY-MM-DD date */
+const isDateOnly = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * Format an event's start in church time. A bare date (all-day event) is
+ * formatted as that calendar date: read as a time it would be midnight UTC,
+ * which is the previous evening in California.
+ */
+export const formatEventDate = (start: string, options: Intl.DateTimeFormatOptions) =>
+	new Intl.DateTimeFormat('en-US', {
+		...options,
+		timeZone: isDateOnly(start) ? 'UTC' : TZ
+	}).format(isDateOnly(start) ? utcDate(start) : new Date(start));
+
+/** "7:00 – 8:00 PM", or "All day", from start/end strings */
+export const formatEventTimes = (start: string, end: string) =>
+	isDateOnly(start) ? 'All day' : timeFmt.formatRange(new Date(start), new Date(end));
+
 /** "Wednesday, December 2" */
 export const longDate = (e: Pick<AgendaEvent, 'start' | 'allDay'>) =>
 	new Intl.DateTimeFormat('en-US', {

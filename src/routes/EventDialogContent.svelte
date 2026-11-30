@@ -2,18 +2,13 @@
 	import { sanitizeHTML } from '#lib/utils.ts';
 	import type { GcalEvent } from './+page.server';
 	import ColorInheritLogo from './ColorInheritLogo.svelte';
+	import { formatEventDate, formatEventTimes } from '#lib/agenda.ts';
 
 	type Props = {
 		event: GcalEvent;
 	};
 
 	const { event }: Props = $props();
-
-	const timeRangeFormatter = Intl.DateTimeFormat(undefined, {
-		hour: '2-digit',
-		minute: '2-digit',
-		hour12: true
-	});
 </script>
 
 <section class="event-snippet">
@@ -35,7 +30,7 @@
 			{event.summary}
 		</h2>
 		<span class="date-days">
-			{new Date(event.start).toLocaleDateString(undefined, {
+			{formatEventDate(event.start, {
 				year: 'numeric',
 				month: 'long',
 				day: 'numeric',
@@ -43,7 +38,7 @@
 			})}
 		</span>
 		<span class="date-time">
-			{timeRangeFormatter.formatRange(new Date(event.start), new Date(event.end))}
+			{formatEventTimes(event.start, event.end)}
 		</span>
 
 		<div class="body">

@@ -1,25 +1,69 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { CHURCH_TIME_ZONE, findRegularIds, weekdayOf } from '#lib/calendar.ts';
+	import { CHURCH_TIME_ZONE, findRegularIds, weekdaysOf } from '#lib/calendar.ts';
+	import {
+		ApiError,
+		changesFromDraft,
+		createEvent,
+		deleteEvent,
+		draftFromEvent,
+		emptyDraft,
+		eventFromDraft,
+		getEvent,
+		listEvents,
+		patchEvent,
+		setFeatured,
+		uploadPoster,
+		type ApiEvent,
+		type EventDraft
+	} from '#lib/calendar-api.ts';
+	import { signIn, SignInError, type GoogleSession } from '#lib/google-auth.ts';
 	import { processLink } from '#lib/utils.ts';
+	import { GOOGLE_CLIENT_ID } from '../../../constants';
+	import Dialog from '../../Dialog.svelte';
+	import EventForm, { type SaveScope } from './EventForm.svelte';
 
 	const { data }: PageProps = $props();
 
 	/*
-	 * Stub of the event admin page. Nothing here saves yet: sign-in and editing
-	 * arrive once the church's Google Cloud project is set up. Featured status
-	 * will be saved on each event as extendedProperties.shared.featured.
+	 * Sign in with Google, then edit the church calendar directly as yourself.
+	 * Google decides who may edit: anyone the calendar is shared with for
+	 * editing. Featured status is saved on each event (extendedProperties).
+	 * The public site picks up changes at its next hourly rebuild.
 	 */
 
-	const regularIds = $derived(findRegularIds(data.events));
-	const oneOffs = $derived(
-		data.events.filter((e) => !e.recurringId || !regularIds.has(e.recurringId))
-	);
-	const regulars = $derived(
-		[...regularIds].map((id) => data.events.find((e) => e.recurringId === id)!)
-	);
+	type Phase = 'signed-out' | 'signing-in' | 'loading' | 'ready' | 'no-access';
+	let phase = $state<Phase>('signed-out');
+	let session = $state<GoogleSession | null>(null);
+	let liveEvents = $state<ApiEvent[]>([]);
+	let notice = $state<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
-	const dateFmt = (e: (typeof data.events)[number]) =>
+	// ---- one list shape for both the signed-out preview and live events ----
+	type Row = {
+		id: string;
+		summary: string;
+		start: string;
+		allDay: boolean;
+		featured: boolean;
+		recurringId: string | null;
+		source?: ApiEvent;
+	};
+	const rowFromApi = (e: ApiEvent): Row => ({
+		id: e.id,
+		summary: e.summary ?? '(no name)',
+		start: e.start.dateTime ?? e.start.date!,
+		allDay: !e.start.dateTime,
+		featured: e.extendedProperties?.shared?.featured === 'true',
+		recurringId: e.recurringEventId ?? null,
+		source: e
+	});
+	const rows = $derived<Row[]>(phase === 'ready' ? liveEvents.map(rowFromApi) : data.events);
+
+	const regularIds = $derived(findRegularIds(rows));
+	const oneOffs = $derived(rows.filter((e) => !e.recurringId || !regularIds.has(e.recurringId)));
+	const regulars = $derived([...regularIds].map((id) => rows.find((e) => e.recurringId === id)!));
+
+	const dateFmt = (e: Row) =>
 		new Intl.DateTimeFormat('en-US', {
 			timeZone: e.allDay ? 'UTC' : CHURCH_TIME_ZONE,
 			weekday: 'short',
@@ -31,8 +75,174 @@
 		hour: 'numeric',
 		minute: '2-digit'
 	});
-	const time = (e: (typeof data.events)[number]) =>
-		e.allDay ? 'All day' : timeFmt.format(new Date(e.start));
+	const time = (e: Row) => (e.allDay ? 'All day' : timeFmt.format(new Date(e.start)));
+
+	const canEdit = $derived(phase === 'ready');
+
+	// ---- signing in ----
+	async function startSignIn() {
+		notice = null;
+		phase = 'signing-in';
+		try {
+			session = await signIn(GOOGLE_CLIENT_ID);
+			await refresh();
+		} catch (e) {
+			session = null;
+			phase = 'signed-out';
+			notice = { kind: 'error', text: e instanceof SignInError ? e.message : String(e) };
+		}
+	}
+
+	function signOutNow() {
+		session = null;
+		liveEvents = [];
+		phase = 'signed-out';
+		notice = { kind: 'ok', text: "You're signed out." };
+	}
+
+	async function refresh() {
+		if (!session) return;
+		phase = 'loading';
+		const list = await withSession((token) => listEvents(token));
+		if (!list) return;
+		liveEvents = list.events;
+		phase = list.canEdit ? 'ready' : 'no-access';
+	}
+
+	/** Run a Calendar call; an expired sign-in sends them back to the sign-in button */
+	async function withSession<T>(call: (token: string) => Promise<T>): Promise<T | undefined> {
+		if (!session || Date.now() > session.expiresAt - 30_000) {
+			session = null;
+			phase = 'signed-out';
+			notice = { kind: 'error', text: 'Your sign-in has expired. Please sign in again.' };
+			return;
+		}
+		try {
+			return await call(session.token);
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 401) {
+				session = null;
+				phase = 'signed-out';
+			}
+			throw e;
+		}
+	}
+
+	// ---- featured toggle in the list ----
+	async function toggleFeatured(row: Row, featured: boolean, wholeSeries = false) {
+		notice = null;
+		try {
+			await withSession((t) => setFeatured(t, wholeSeries ? row.recurringId! : row.id, featured));
+			await refresh();
+			notice = {
+				kind: 'ok',
+				text: `${row.summary} is ${featured ? 'now featured' : 'no longer featured'}. The website updates within the hour.`
+			};
+		} catch (e) {
+			notice = { kind: 'error', text: e instanceof Error ? e.message : String(e) };
+		}
+	}
+
+	// ---- add / edit form ----
+	let formDialog: Dialog;
+	let formKey = $state(0);
+	let formMode = $state<'new' | 'edit'>('new');
+	let formInitial = $state<EventDraft>(emptyDraft());
+	let editing = $state<{ event: ApiEvent; series?: ApiEvent } | null>(null);
+	let saving = $state(false);
+	let formError = $state<string | null>(null);
+
+	function openForm() {
+		formKey += 1; // a fresh form each time
+		formError = null;
+		formDialog.open();
+	}
+
+	function newEvent() {
+		formMode = 'new';
+		editing = null;
+		formInitial = emptyDraft();
+		openForm();
+	}
+
+	async function editEvent(row: Row) {
+		if (!row.source) return;
+		notice = null;
+		try {
+			const series = row.recurringId
+				? await withSession((t) => getEvent(t, row.recurringId!))
+				: undefined;
+			formMode = 'edit';
+			editing = { event: row.source, series };
+			formInitial = draftFromEvent(row.source, series);
+			openForm();
+		} catch (e) {
+			notice = { kind: 'error', text: e instanceof Error ? e.message : String(e) };
+		}
+	}
+
+	async function save(
+		draft: EventDraft,
+		{ poster, scope }: { poster: File | null; scope: SaveScope }
+	) {
+		saving = true;
+		formError = null;
+		try {
+			await withSession(async (token) => {
+				const attachment = poster ? await uploadPoster(token, poster) : null;
+				const attachments = attachment ? { attachments: [attachment] } : {};
+
+				if (!editing) {
+					await createEvent(token, { ...eventFromDraft(draft), ...attachments });
+					return;
+				}
+
+				const { event, series } = editing;
+				const wholeSeries = scope === 'all' && !!series;
+				const changes = changesFromDraft(formInitial, draft, {
+					keepDate: wholeSeries
+						? (series!.start.date ?? series!.start.dateTime!.slice(0, 10))
+						: undefined
+				});
+				// Repeating can be turned on or off for a one-off event, or for the whole series
+				if (
+					(!event.recurringEventId || wholeSeries) &&
+					draft.repeatsWeekly !== formInitial.repeatsWeekly
+				)
+					changes.recurrence = draft.repeatsWeekly ? ['RRULE:FREQ=WEEKLY'] : [];
+				Object.assign(changes, attachments);
+				if (Object.keys(changes).length)
+					await patchEvent(token, wholeSeries ? series!.id : event.id, changes);
+			});
+			formDialog.close();
+			await refresh();
+			notice = {
+				kind: 'ok',
+				text: `Saved "${draft.title.trim()}". The website updates within the hour.`
+			};
+		} catch (e) {
+			formError = e instanceof Error ? e.message : String(e);
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function remove(scope: SaveScope) {
+		if (!editing) return;
+		saving = true;
+		formError = null;
+		const { event, series } = editing;
+		try {
+			await withSession((t) => deleteEvent(t, scope === 'all' && series ? series.id : event.id));
+			formDialog.close();
+			await refresh();
+			notice = { kind: 'ok', text: `Deleted "${event.summary ?? 'event'}".` };
+		} catch (e) {
+			formError = e instanceof Error ? e.message : String(e);
+		} finally {
+			saving = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -50,91 +260,166 @@
 		<a class="back" href={processLink('/events')}>← Back to events</a>
 	</header>
 
-	<div class="notice" role="status">
-		<b>Preview only.</b> Signing in and saving changes aren't connected yet, so nothing on this page can
-		change the calendar.
-	</div>
+	{#if notice}
+		<div class="notice" class:error={notice.kind === 'error'} role="status">{notice.text}</div>
+	{/if}
 
-	<div class="sign-in">
-		<div>
-			<h2>Sign in</h2>
-			<p>
-				Use your church Google account. Only people the events calendar is shared with can edit.
-			</p>
+	{#if session && phase !== 'signed-out'}
+		<div class="account">
+			<span>Signed in as <b>{session.email || session.name}</b></span>
+			<button type="button" class="link" onclick={signOutNow}>Sign out</button>
 		</div>
-		<button type="button" class="button primary" disabled>
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<path
-					d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"
-					fill="#4285F4"
-				/>
-				<path
-					d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"
-					fill="#34A853"
-				/>
-				<path
-					d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"
-					fill="#FBBC05"
-				/>
-				<path
-					d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6Z"
-					fill="#EA4335"
-				/>
-			</svg>
-			Sign in with Google
-		</button>
-	</div>
+	{/if}
+
+	{#if phase === 'signed-out' || phase === 'signing-in'}
+		<div class="sign-in">
+			<div>
+				<h2>Sign in</h2>
+				<p>
+					Use the Google account the church calendar is shared with. Only people who can edit the
+					calendar can make changes here.
+				</p>
+			</div>
+			<button
+				type="button"
+				class="button primary"
+				onclick={startSignIn}
+				disabled={phase === 'signing-in'}
+			>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"
+						fill="#4285F4"
+					/>
+					<path
+						d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"
+						fill="#34A853"
+					/>
+					<path
+						d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"
+						fill="#FBBC05"
+					/>
+					<path
+						d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6Z"
+						fill="#EA4335"
+					/>
+				</svg>
+				{phase === 'signing-in' ? 'Signing in…' : 'Sign in with Google'}
+			</button>
+		</div>
+	{:else if phase === 'no-access'}
+		<div class="sign-in">
+			<div>
+				<h2>You can't edit the calendar yet</h2>
+				<p>
+					This Google account can see the church calendar but can't change it. Ask the church office
+					to share the "Sturge All Events" calendar with you, with "Make changes to events".
+				</p>
+			</div>
+			<button type="button" class="button" onclick={refresh}>Check again</button>
+		</div>
+	{/if}
 
 	<div class="toolbar">
 		<h2>Upcoming events</h2>
-		<button type="button" class="button primary" disabled>+ New event</button>
+		{#if canEdit}
+			<button type="button" class="button primary" onclick={newEvent}>+ New event</button>
+		{/if}
 	</div>
 
-	{#if oneOffs.length}
-		<ul class="event-list">
-			{#each oneOffs as event (event.id)}
-				<li>
-					<div class="when">
-						<span class="date">{dateFmt(event)}</span>
-						<span class="time">{time(event)}</span>
-					</div>
-					<div class="what">
-						<span class="name">{event.summary}</span>
-						{#if event.recurringId}<span class="tag">Repeats</span>{/if}
-					</div>
-					<label class="featured-toggle">
-						<input type="checkbox" checked={event.featured} disabled />
-						<span>Featured</span>
-					</label>
-					<button type="button" class="button" disabled>Edit</button>
-				</li>
-			{/each}
-		</ul>
+	{#if phase === 'loading'}
+		<p class="empty">Loading the calendar…</p>
 	{:else}
-		<p class="empty">No upcoming events in the next five weeks.</p>
-	{/if}
+		{#if !canEdit}
+			<p class="hint">Sign in to make changes. This list is from the website's last update.</p>
+		{/if}
 
-	{#if regulars.length}
-		<h2 class="regulars-title">Every week</h2>
-		<p class="hint">These repeat weekly, so they're listed once.</p>
-		<ul class="event-list">
-			{#each regulars as event (event.recurringId)}
-				<li>
-					<div class="when">
-						<span class="date">{weekdayOf(event)}s</span>
-						<span class="time">{time(event)}</span>
-					</div>
-					<div class="what"><span class="name">{event.summary}</span></div>
-					<label class="featured-toggle">
-						<input type="checkbox" checked={event.featured} disabled />
-						<span>Featured</span>
-					</label>
-					<button type="button" class="button" disabled>Edit</button>
-				</li>
-			{/each}
-		</ul>
+		{#if oneOffs.length}
+			<ul class="event-list">
+				{#each oneOffs as event (event.id)}
+					<li>
+						<div class="when">
+							<span class="date">{dateFmt(event)}</span>
+							<span class="time">{time(event)}</span>
+						</div>
+						<div class="what">
+							<span class="name">{event.summary}</span>
+							{#if event.recurringId}<span class="tag">Repeats</span>{/if}
+						</div>
+						<label class="featured-toggle" class:locked={!canEdit}>
+							<input
+								type="checkbox"
+								checked={event.featured}
+								disabled={!canEdit}
+								onchange={(e) => toggleFeatured(event, e.currentTarget.checked)}
+							/>
+							<span>Featured</span>
+						</label>
+						<button
+							type="button"
+							class="button"
+							disabled={!canEdit}
+							onclick={() => editEvent(event)}
+						>
+							Edit
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="empty">No upcoming events in the next five weeks.</p>
+		{/if}
+
+		{#if regulars.length}
+			<h2 class="regulars-title">Every week</h2>
+			<p class="hint">These repeat weekly, so they're listed once.</p>
+			<ul class="event-list">
+				{#each regulars as event (event.recurringId)}
+					<li>
+						<div class="when">
+							<span class="date">{weekdaysOf(event)}</span>
+							<span class="time">{time(event)}</span>
+						</div>
+						<div class="what"><span class="name">{event.summary}</span></div>
+						<label class="featured-toggle" class:locked={!canEdit}>
+							<input
+								type="checkbox"
+								checked={event.featured}
+								disabled={!canEdit}
+								onchange={(e) => toggleFeatured(event, e.currentTarget.checked, true)}
+							/>
+							<span>Featured</span>
+						</label>
+						<button
+							type="button"
+							class="button"
+							disabled={!canEdit}
+							onclick={() => editEvent(event)}
+						>
+							Edit
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	{/if}
 </section>
+
+<Dialog bind:this={formDialog}>
+	{#key formKey}
+		<EventForm
+			mode={formMode}
+			initial={formInitial}
+			recurring={!!editing?.series}
+			currentPoster={editing?.event.attachments?.[0]?.title ?? null}
+			{saving}
+			error={formError}
+			onSave={save}
+			onDelete={formMode === 'edit' ? remove : undefined}
+			onCancel={() => formDialog.close()}
+		/>
+	{/key}
+</Dialog>
 
 <style>
 	/* Larger type and targets than the rest of the site: this page is for
@@ -326,5 +611,33 @@
 	.empty {
 		margin: 0.25rem 0 1rem;
 		color: color-mix(in oklch, var(--gray), transparent 30%);
+	}
+	.notice.error {
+		background: color-mix(in oklch, var(--pink), transparent 88%);
+		border-color: var(--pink);
+	}
+
+	.account {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.link {
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--deep-purple);
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		cursor: pointer;
+	}
+
+	.featured-toggle:not(.locked) {
+		cursor: pointer;
 	}
 </style>

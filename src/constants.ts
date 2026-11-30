@@ -14,6 +14,19 @@ export const GOOGLE_MAPS_LINK = 'https://maps.app.goo.gl/ttgJf9wqB37656627';
 export const YOUTUBE_LINK = 'https://www.youtube.com/@sturgechurch';
 export const STURGE_CHANNEL_ID = 'UCAAKEN_t0O0DA2OToKlpljg';
 
+/**
+ * Google sign-in for the events admin page. Client IDs are public by design;
+ * each only works from its listed site.
+ * - Live site: "Sturge Events admin (sturge.org)" in the sturge-events-admin
+ *   project, allowed only from https://sturge.org, with a per-user request cap.
+ * - Development: "Sturge Events admin (local development only)" in the
+ *   sturge-website project, allowed only from http://localhost:5173. That
+ *   project stays in testing, so only its listed test users can sign in.
+ */
+const SITE_CLIENT_ID = '941678538455-l6d71archi2gdbbj16ivfsm4rma6jijq.apps.googleusercontent.com';
+const DEV_CLIENT_ID = '257878962549-6kefes19r79un5hgc0e5v4cmg2c21sbm.apps.googleusercontent.com';
+export const GOOGLE_CLIENT_ID = dev ? DEV_CLIENT_ID : SITE_CLIENT_ID;
+
 export const ALL_CALENDAR_ID =
 	'c_a123bcb9a3eb6e25dd22b13613e4fe2441c3c0b3d61504a36a0e4001610d8cd0@group.calendar.google.com';
 export const ALL_CALENDAR_LINK =
