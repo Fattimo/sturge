@@ -1,5 +1,5 @@
 import { getLocale, localizeHref } from './paraglide/runtime';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 
 const BASE_PATH = dev || !process.env.REPO_NAME ? '' : `/${process.env.REPO_NAME}`;
 

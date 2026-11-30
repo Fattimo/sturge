@@ -1,5 +1,5 @@
 <script lang="ts">
-	// import github from '$lib/images/github.svg';
+	// import github from '#lib/images/github.svg';
 
 	import type { LayoutProps } from './$types';
 
@@ -7,7 +7,7 @@
 
 	import '../app.css';
 	import FooterLogo from './FooterLogo.svelte';
-	import { processLink } from '$lib/utils';
+	import { processLink } from '#lib/utils.ts';
 	import { EMAIL_ACCESS_KEY } from '../constants';
 
 	const { children }: LayoutProps = $props();
@@ -66,7 +66,9 @@
 				youtube, instagram, facebook
 			</div>
 		</section>
-		<div class="copyright">© 2025 Sturge Presbyterian Church. All rights reserved</div>
+		<div class="copyright">
+			© {new Date().getFullYear()} Sturge Presbyterian Church. All rights reserved
+		</div>
 	</footer>
 </div>
 
@@ -75,6 +77,7 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 100vh;
+		min-height: 100dvh;
 	}
 
 	main {
@@ -168,7 +171,10 @@
 					color: white;
 					text-transform: uppercase;
 					padding: 0.5rem 0.75rem;
+					border: none;
 					border-radius: 10px;
+					font: inherit;
+					cursor: pointer;
 				}
 
 				.success {
@@ -253,7 +259,8 @@
 	.copyright {
 		padding: 1em;
 		width: 1000px;
-		max-width: 100vw;
+		max-width: 100%;
+		box-sizing: border-box;
 		margin: 0 auto;
 		font-size: 0.5rem;
 

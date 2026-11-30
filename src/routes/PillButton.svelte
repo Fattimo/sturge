@@ -19,12 +19,12 @@
 </script>
 
 <svelte:element
-	this={!!href ? 'a' : 'button'}
+	this={href ? 'a' : 'button'}
 	{href}
 	target="_blank"
 	rel="noopener noreferrer"
 	{onclick}
-	role={!!href ? 'link' : 'button'}
+	role={href ? 'link' : 'button'}
 	class={`${className ? `.${className}` : ''}`}
 	data-is-small={size === 'sm'}
 	data-is-responsive={size === 'responsive'}

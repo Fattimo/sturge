@@ -7,7 +7,7 @@
 	type Props = {
 		event: GcalEvent;
 	};
-	const { event } = $props();
+	const { event }: Props = $props();
 
 	let dialogRef: Dialog;
 </script>

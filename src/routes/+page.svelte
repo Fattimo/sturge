@@ -2,14 +2,14 @@
 	import PhotoNode from './PhotoNode.svelte';
 
 	import PillButton from './PillButton.svelte';
-	import { processLink } from '$lib/utils';
+	import { processLink } from '#lib/utils.ts';
 	import type { PageProps } from './$types';
 	import LogoOnly from './LogoOnly.svelte';
 	import ColorInheritLogo from './ColorInheritLogo.svelte';
 	import Dialog from './Dialog.svelte';
 	import EventCard from './EventCard.svelte';
 	import EventDialogContent from './EventDialogContent.svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import {
 		ENGLISH_ZOOM_LINK,
 		ALL_CALENDAR_LINK,
@@ -17,7 +17,7 @@
 		YOUTUBE_LINK,
 		EMAIL_ACCESS_KEY
 	} from '../constants';
-	import { base } from '$app/paths';
+	import { asset } from '$app/paths';
 
 	const { data }: PageProps = $props();
 	const { events, firstVideo } = data;
@@ -59,11 +59,13 @@
 					size="responsive"
 					onclick={() => {
 						dialogRef.open();
-					}}>Learn more</PillButton
+					}}
 				>
-				<Dialog bind:this={dialogRef} defaultOpen={shouldOpenDialog}
-					><EventDialogContent event={firstEvent} /></Dialog
-				>
+					Learn more
+				</PillButton>
+				<Dialog bind:this={dialogRef} defaultOpen={shouldOpenDialog}>
+					<EventDialogContent event={firstEvent} />
+				</Dialog>
 			</div>
 		</div>
 	{/if}
@@ -91,7 +93,7 @@
 					Come fellowship with us and celebrate our faith, cultures, history, and food!
 				{/snippet}
 				{#snippet img()}
-					<img src={`${base}/images/connect.png`} alt={`image of connect with us`} />
+					<img src={asset('images/connect.png')} alt="connect with us" />
 				{/snippet}
 			</PhotoNode>
 			<PhotoNode title="grow with us" imgSide="right">
@@ -103,7 +105,7 @@
 					</div>
 				{/snippet}
 				{#snippet img()}
-					<img src={`${base}/images/grow.png`} alt={`image of grow with us`} />
+					<img src={asset('images/grow.png')} alt="grow with us" />
 				{/snippet}
 			</PhotoNode>
 			<PhotoNode title="worship with us">
@@ -117,7 +119,7 @@
 					</div>
 				{/snippet}
 				{#snippet img()}
-					<img src={`${base}/images/worship.png`} alt={`image of worship with us`} />
+					<img src={asset('images/worship.png')} alt="worship with us" />
 				{/snippet}
 			</PhotoNode>
 		</section>
@@ -134,7 +136,7 @@
 				<PillButton href={ALL_CALENDAR_LINK}>All Events</PillButton>
 			</div>
 			<ul>
-				{#each events as event}
+				{#each events as event (`${event.summary}-${event.start}`)}
 					<li>
 						<EventCard {event} />
 					</li>
@@ -245,7 +247,7 @@
 
 	.hero {
 		position: relative;
-		background-image: url('$lib/images/bg-hero.png');
+		background-image: url('../lib/images/bg-hero.png');
 		background-size: cover;
 		background-position: center;
 
@@ -629,10 +631,6 @@
 
 		.divider {
 			display: none;
-
-			@media min-width(700px) {
-				display: block;
-			}
 		}
 
 		.divider {
@@ -655,7 +653,11 @@
 	.service-blurb {
 		display: inline-flex;
 		flex-direction: column;
-		text-wrap: nowrap;
+
+		/* keep each service on one line only where there's room for it */
+		@media (min-width: 700px) {
+			text-wrap: nowrap;
+		}
 	}
 
 	.service-buttons {
