@@ -101,6 +101,8 @@
 	}
 
 	.event-snippet-img-wrapper {
+		z-index: 1;
+
 		box-sizing: border-box;
 		background: black;
 		padding: 1.5rem;
