@@ -1,5 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap');
 
+button {
+	/* On iOS Chrome, and likely other platforms, the color of a button is link-blue. */
+	color: black;
+}
+
 /*
  * A (more) Modern CSS Reset by Andy Bell
  * https://piccalil.li/blog/a-more-modern-css-reset/
