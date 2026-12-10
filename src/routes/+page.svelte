@@ -103,7 +103,7 @@
 			<PhotoNode title="grow with us" imgSide="right">
 				{#snippet description()}
 					<h4>MISSIONS + OUTREACH PROGRAMS</h4>
-					Join us we serve our local and global communities
+					Join us as we serve our local and global communities
 					<div class="missions-button">
 						<PillButton href={ALL_CALENDAR_LINK}>CALENDAR</PillButton>
 					</div>
@@ -114,10 +114,15 @@
 			</PhotoNode>
 			<PhotoNode title="worship with us">
 				{#snippet description()}
-					JOIN US ON SUNDAYS AT <div class="service-blurb">
-						{SERVICE_TIMES.japanese.replace(':', '∶')} AM Japanese Service<br />
-						{SERVICE_TIMES.english.replace(':', '∶')} AM English Service
-					</div>
+					<!-- same shape as the other sections: a short heading, then one sentence -->
+					{#if SERVICE_TIMES.japanese === SERVICE_TIMES.english}
+						<h4>SUNDAYS AT {SERVICE_TIMES.english} AM</h4>
+						Japanese and English services, every week.
+					{:else}
+						<h4>SUNDAY WORSHIP</h4>
+						{SERVICE_TIMES.japanese} AM Japanese service and {SERVICE_TIMES.english} AM English service,
+						every week.
+					{/if}
 					<div class="service-buttons">
 						<PillButton href={ENGLISH_ZOOM_LINK}>ENGLISH ZOOM</PillButton>
 						<PillButton href={GOOGLE_MAPS_LINK}>DIRECTIONS</PillButton>
@@ -670,26 +675,16 @@
 		margin: 0;
 	}
 
-	.service-blurb {
-		display: inline-flex;
-		flex-direction: column;
-
-		/* keep each service on one line only where there's room for it */
-		@media (min-width: 700px) {
-			text-wrap: nowrap;
-		}
-	}
-
 	.service-buttons {
 		display: none;
 	}
 
 	@media (min-width: 700px) {
 		.service-buttons {
-			display: inline-flex;
-			flex-direction: column;
-			margin-top: 0.125rem;
-			gap: 0.25rem;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			margin-top: 0.5rem;
 		}
 	}
 </style>
