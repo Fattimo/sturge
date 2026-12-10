@@ -34,6 +34,11 @@ export const ZOOM_LINK =
 	'https://us06web.zoom.us/j/89550742275?pwd=WU1QcUZJQldaZkxEZ2U3SzloN0c5Zz09';
 export const PRAYER_LIST_LINK =
 	'https://docs.google.com/document/d/1MsceafilrpLkJPyXO4Nlit0FR99zLKPiNNpJvf3fsy4/edit?tab=t.0';
+/** Mailchimp "Sturge & Friends" newsletter: the public archive, and its RSS feed (newest first) */
+export const NEWSLETTER_ARCHIVE_LINK =
+	'https://us16.campaign-archive.com/home/?u=4c40eb1bbbd3c13cf90fcd5f4&id=d5c2c48969';
+export const NEWSLETTER_FEED =
+	'https://us16.campaign-archive.com/feed?u=4c40eb1bbbd3c13cf90fcd5f4&id=d5c2c48969';
 export const GIVE_LINK = 'https://secure.myvanco.com/L-ZWJ1';
 
 const DEV_EMAIL_KEY = 'b7687713-373a-47bc-aead-650d3987eb01';

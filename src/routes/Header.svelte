@@ -39,10 +39,13 @@
 				</li>
 			{/if}
 			<li class="events-link">
-				<PillButton href={processLink('/events')}>Events</PillButton>
+				<PillButton size="responsive" href={processLink('/events')}>Events</PillButton>
+			</li>
+			<li class="newsletter-link">
+				<PillButton size="responsive" href={processLink('/newsletter')}>Newsletter</PillButton>
 			</li>
 			<li class="give">
-				<PillButton href={GIVE_LINK}>Give</PillButton>
+				<PillButton size="responsive" href={GIVE_LINK}>Give</PillButton>
 			</li>
 		</ul>
 	</nav>
@@ -149,9 +152,32 @@
 			color: var(--sand);
 		}
 
-		> li.events-link {
+		> li.events-link,
+		> li.newsletter-link {
 			color: var(--deep-purple);
 			margin-right: 0.5rem;
+		}
+
+		/* its own color from the site palette, so the three pills read apart */
+		> li.newsletter-link {
+			color: var(--slate-blue);
+		}
+	}
+
+	/* Small phones: a smaller logo and tighter pills, so logo + three pills fit in 320px */
+	@media (max-width: 400px) {
+		ul {
+			--margin-x: 0.75rem;
+		}
+
+		ul > li.events-link,
+		ul > li.newsletter-link {
+			margin-right: 0.3rem;
+		}
+
+		ul > li:first-child :global(svg) {
+			height: 28px;
+			width: auto;
 		}
 	}
 
