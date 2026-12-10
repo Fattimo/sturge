@@ -117,11 +117,11 @@
 					<!-- same shape as the other sections: a short heading, then one sentence -->
 					{#if SERVICE_TIMES.japanese === SERVICE_TIMES.english}
 						<h4>SUNDAYS AT {SERVICE_TIMES.english} AM</h4>
-						Japanese and English services, every week.
+						Join us each week for Japanese and English services.
 					{:else}
 						<h4>SUNDAY WORSHIP</h4>
-						{SERVICE_TIMES.japanese} AM Japanese service and {SERVICE_TIMES.english} AM English service,
-						every week.
+						Join us each week for the {SERVICE_TIMES.japanese} AM Japanese service and the
+						{SERVICE_TIMES.english} AM English service.
 					{/if}
 					<div class="service-buttons">
 						<PillButton href={ENGLISH_ZOOM_LINK}>ENGLISH ZOOM</PillButton>
