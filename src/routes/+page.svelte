@@ -97,7 +97,7 @@
 					Come fellowship with us and celebrate our faith, cultures, history, and food!
 				{/snippet}
 				{#snippet img()}
-					<img src={asset('images/connect.png')} alt="connect with us" />
+					<img src={asset('images/connect.png')} alt="connect with us" width="3148" height="2204" />
 				{/snippet}
 			</PhotoNode>
 			<PhotoNode title="grow with us" imgSide="right">
@@ -109,7 +109,7 @@
 					</div>
 				{/snippet}
 				{#snippet img()}
-					<img src={asset('images/grow.png')} alt="grow with us" />
+					<img src={asset('images/grow.png')} alt="grow with us" width="3404" height="2484" />
 				{/snippet}
 			</PhotoNode>
 			<PhotoNode title="worship with us">
@@ -129,7 +129,7 @@
 					</div>
 				{/snippet}
 				{#snippet img()}
-					<img src={asset('images/worship.png')} alt="worship with us" />
+					<img src={asset('images/worship.png')} alt="worship with us" width="3173" height="2157" />
 				{/snippet}
 			</PhotoNode>
 		</section>
@@ -412,8 +412,11 @@
 		position: relative;
 		z-index: 1;
 
+		/* width/height attributes give the shape, so the space is held before the
+		   photo loads; height: auto lets it scale to the column */
 		img {
 			width: 100%;
+			height: auto;
 		}
 	}
 
